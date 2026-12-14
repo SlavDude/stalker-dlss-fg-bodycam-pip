@@ -62,7 +62,10 @@ jobs:
         if event_name == "push":
             output(base=os.environ["GITHUB_REF_NAME"], ref=os.environ["GITHUB_SHA"])
             raise SystemExit(0)
-
+        if event_name == "workflow_dispatch":
+          output(base=os.environ["GITHUB_REF_NAME"], ref=os.environ["GITHUB_SHA"])
+          raise SystemExit(0)
+        
         number = os.environ["PR_NUMBER"]
         if not re.fullmatch(r"[1-9][0-9]*", number):
             raise SystemExit("PR number must be a positive integer")
@@ -226,15 +229,13 @@ jobs:
         # Duration after which artifact will expire in days. 0 means using default retention. Minimum 1 day. Maximum 90 days unless changed from the repository settings page.
         retention-days: 1
 
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/all-in-one-vs2022-wpo'
-    needs: [pack_gamedata, build_mt]
-    name: Release
-    runs-on: ubuntu-latest
-    # Only publish on a version tag push, or on a manual run with an explicit version.
-    if: >-
-      startsWith(github.ref, 'refs/tags/') ||
-      (github.event_name == 'workflow_dispatch' && inputs.version != '')
+ release:
+  needs: [pack_gamedata, build_mt]
+  name: Release
+  runs-on: ubuntu-latest
+  if: >-
+    startsWith(github.ref, 'refs/tags/') ||
+    (github.event_name == 'workflow_dispatch' && inputs.version != '')
     steps:
     - uses: actions/checkout@v4
 
