@@ -116,11 +116,18 @@ static float svp_effective_zero(CWeapon& weapon, const CSecondVPParams::SightSna
 	if (!sight_valid || configured_zero <= 0.f)
 		return configured_zero;
 
-	float range = -1.f;
-	collide::rq_results hits;
-	const collide::ray_defs ray(sight.position, sight.direction, configured_zero, CDB::OPT_FULL_TEST, collide::rqtBoth);
-	Level().ObjectSpace.RayQuery(hits, ray, svp_convergence_hit, &range, nullptr, weapon.H_Parent());
-	return SvpProjectile::ResolveConvergenceDistance(configured_zero, range >= 0.f, range);
+	collide::rq_result hit;
+	const bool found = Level().ObjectSpace.RayPick(sight.position,
+		sight.direction, configured_zero, collide::rqtBoth, hit,
+		weapon.H_Parent());
+	return SvpProjectile::ResolveConvergenceDistance(configured_zero,
+		found, found ? hit.range : configured_zero);
+	// prviously when I shot out of a bush (through penetratable surface) the shot was deviated upwards, because the game tries to zero 
+    // to the closest surface hit. This should not be the case now. (I have no idea what I am doing, I asked John Claude for help)
+	(void)weapon;
+	(void)sight;
+	(void)sight_valid;
+	return configured_zero;
 }
 
 void CWeapon::UpdateSecondVP()
